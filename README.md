@@ -18,7 +18,15 @@ Buka folder ini dengan Godot 4.7+ (Import → `project.godot`) lalu tekan F5.
 | --- | --- |
 | `project.godot` | konfigurasi project (GL Compatibility - cocok untuk perangkat lemah) |
 | `main.tscn` | scene utama (satu node + script) |
-| `game.gd` | seluruh logika: fisika, rintangan, skor, gambar |
+| `game.gd` | seluruh logika: menu, fisika, rintangan, skor, SFX prosedural, gambar |
+
+## Fitur
+
+- Menu pembuka + ulang setelah game over
+- Skor terbaik tersimpan antar sesi (`user://lari_kucing.cfg`)
+- SFX dibuat prosedural (`AudioStreamWAV` dari gelombang sinus) - tanpa file aset
+- Kecepatan naik terus, milestone skor 100 diberi bunyi
+- Layar bergetar saat menabrak
 
 ## Ekspor ke web / HP
 
