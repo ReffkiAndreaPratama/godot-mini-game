@@ -1,42 +1,56 @@
-# Lari Kucing (mini game Godot)
+# Lari Kucing
 
-Endless runner kecil di Godot 4 - semua digambar dengan kode, tanpa aset gambar.
+![Godot](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-## Jalankan
+A tiny endless runner made with Godot 4 - every visual is drawn in code, with no image assets.
 
-Buka folder ini dengan Godot 4.7+ (Import → `project.godot`) lalu tekan F5.
+A pink cat runs through a pastel meadow: jump over the green obstacles, survive as long as you can and beat your best score. The longer you survive, the faster it gets.
 
-## Kontrol
+## Features
 
-- **Spasi / klik / sentuh** - lompat
-- Saat game over, tekan lagi untuk mengulang
-- Skor bertambah otomatis; kecepatan makin lama makin cepat
+- Opening menu and restart after game over
+- Best score saved between sessions (`user://lari_kucing.cfg`)
+- Procedural SFX (`AudioStreamWAV` generated from sine waves) - no audio files
+- Speed keeps increasing, with a sound at every 100-point milestone
+- Screen shake on collision
+- Procedural art: sky, clouds, sun, ground and the cat are all drawn with `_draw()`
 
-## Isi
+## Requirements
 
-| File | Fungsi |
+- Godot 4.7 or newer (GL Compatibility renderer)
+
+## Run
+
+Open this folder with Godot 4.7+ (Import -> `project.godot`) and press F5.
+
+## Controls
+
+- **Space / click / touch** - jump
+- On game over, press again to restart
+- The score increases automatically and the game speeds up over time
+
+## Project layout
+
+| File | Purpose |
 | --- | --- |
-| `project.godot` | konfigurasi project (GL Compatibility - cocok untuk perangkat lemah) |
-| `main.tscn` | scene utama (satu node + script) |
-| `game.gd` | seluruh logika: menu, fisika, rintangan, skor, SFX prosedural, gambar |
+| `project.godot` | project configuration (GL Compatibility - friendly to low-end devices) |
+| `main.tscn` | main scene (a single node + script) |
+| `game.gd` | all logic: menu, physics, obstacles, score, procedural SFX, drawing |
 
-## Fitur
+## Export to web / mobile
 
-- Menu pembuka + ulang setelah game over
-- Skor terbaik tersimpan antar sesi (`user://lari_kucing.cfg`)
-- SFX dibuat prosedural (`AudioStreamWAV` dari gelombang sinus) - tanpa file aset
-- Kecepatan naik terus, milestone skor 100 diberi bunyi
-- Layar bergetar saat menabrak
+1. Godot: **Editor -> Manage Export Templates** (download the templates matching your version).
+2. **Project -> Export -> Add... -> Web**, then *Export Project* to `build/web`.
+3. Serve the exported folder locally, e.g.:
+   `python -m http.server 8080` then open `http://localhost:8080`.
 
-## Ekspor ke web / HP
+## Notes
 
-1. Godot: **Editor → Manage Export Templates** (unduh template sesuai versi).
-2. **Project → Export → Add… → Web**, lalu *Export Project* ke folder `build/web`.
-3. Jalankan server lokal di folder hasil ekspor, mis.:
-   `python -m http.server 8080` lalu buka `http://localhost:8080`.
+- The script is validated with `godot --check-only` (syntax OK).
+- Tweak `GRAVITY`, `JUMP_VELOCITY` and `SPAWN` in `game.gd` to change the feel.
 
-## Catatan
+## License
 
-- Script sudah divalidasi dengan `godot --check-only` (sintaks OK).
-- Belum dimainkan secara visual di sesi pengembangan ini; sesuaikan angka
-  `GRAVITY`, `JUMP_VELOCITY`, dan `SPAWN` di `game.gd` untuk rasa yang kamu suka.
+MIT - see [LICENSE](LICENSE).

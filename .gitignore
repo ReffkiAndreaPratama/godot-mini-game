@@ -1,4 +1,12 @@
+# Godot 4
 .godot/
+.import/
 export.cfg
+export_presets.cfg
+
+# Build output
 build/
+
+# OS
+.DS_Store
 Thumbs.db
