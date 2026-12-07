@@ -11,6 +11,7 @@ const PLAYER_H := 34.0
 const START_SPEED := 260.0
 const SPEED_GAIN := 7.0
 const SCORE_FILE := "user://lari_kucing.cfg"
+const SCORE_SERVER := "http://192.168.1.36:8765"   # arcade-scores di PC (kosongkan "" untuk offline)
 
 var player_y := GROUND_Y
 var player_vy := 0.0
@@ -33,6 +34,9 @@ var scores: Array = []
 var sfx_jump: AudioStreamPlayer
 var sfx_score: AudioStreamPlayer
 var sfx_over: AudioStreamPlayer
+var http: HTTPRequest
+var online_scores: Array = []
+var http_busy := false
 
 
 func _ready() -> void:
@@ -45,6 +49,7 @@ func _ready() -> void:
 		})
 	_load_best()
 	_setup_sfx()
+	_setup_online()
 
 
 # ---------------------------------------------------------------- suara prosedural
@@ -100,6 +105,44 @@ func _record_score() -> void:
 	cfg.set_value("skor", "terbaik", best)
 	cfg.set_value("skor", "daftar", scores)
 	cfg.save(SCORE_FILE)
+
+
+# ---------------------------------------------------------------- leaderboard online
+func _setup_online() -> void:
+	if SCORE_SERVER == "":
+		return
+	http = HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(_on_http_done)
+	_fetch_online()
+
+
+func _fetch_online() -> void:
+	if not http or http_busy:
+		return
+	http_busy = true
+	http.request(SCORE_SERVER + "/api/scores?game=lari-kucing")
+
+
+func _post_online() -> void:
+	if not http or http_busy:
+		return
+	http_busy = true
+	var body := JSON.stringify({"game": "lari-kucing", "name": "Pemain", "score": int(score)})
+	http.request(SCORE_SERVER + "/api/scores", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
+
+
+func _on_http_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	http_busy = false
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		return
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if parsed is Dictionary and parsed.has("scores"):
+		online_scores = []
+		for entry in parsed["scores"]:
+			if entry is Dictionary:
+				online_scores.append(int(entry.get("score", 0)))
+		queue_redraw()
 
 
 # ---------------------------------------------------------------- input & state
@@ -193,6 +236,7 @@ func _physics_process(delta: float) -> void:
 			if score > best:
 				best = score
 			_record_score()
+			_post_online()
 		if o.x > -80.0:
 			keep.append(o)
 	obstacles = keep
@@ -275,6 +319,10 @@ func _draw() -> void:
 		draw_string(font, Vector2(200, 150), "LARI KUCING", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#ffe66d"))
 		draw_string(font, Vector2(210, 210), "Ketuk / Spasi untuk mulai", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#f4f1e8"))
 		draw_string(font, Vector2(240, 260), "Terbaik: %d" % int(best), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#c9f45f"))
+		if online_scores.size() > 0:
+			draw_string(font, Vector2(468, 130), "ONLINE TOP 5", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffe66d"))
+			for i in mini(5, online_scores.size()):
+				draw_string(font, Vector2(468, 158 + i * 24), "%d. %d" % [i + 1, online_scores[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#c9f45f"))
 
 	if state == "over":
 		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 0.45))

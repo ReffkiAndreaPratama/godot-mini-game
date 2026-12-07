@@ -60,3 +60,9 @@ MIT - see [LICENSE](LICENSE).
 - **Levels** - every 300 points the sky/ground palette shifts and the level counter goes up.
 - **Top-5 leaderboard** - saved between runs in `user://lari_kucing.cfg`.
 - **Pause** - press `P` while playing.
+
+## Online leaderboard
+
+Set `SCORE_SERVER` in `game.gd` to your Arcade Scores server
+(`https://github.com/ReffkiAndreaPratama/arcade-scores`) - the game posts your score on
+game over and shows the online top 5 on the menu. Leave `""` for offline play.
