@@ -26,6 +26,9 @@ var ground_offset := 0.0
 var clouds: Array = []
 var shake := 0.0
 var next_milestone := 100
+var level := 1
+var paused := false
+var scores: Array = []
 
 var sfx_jump: AudioStreamPlayer
 var sfx_score: AudioStreamPlayer
@@ -83,16 +86,29 @@ func _load_best() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SCORE_FILE) == OK:
 		best = float(cfg.get_value("skor", "terbaik", 0.0))
+		var saved = cfg.get_value("skor", "daftar", [])
+		if saved is Array:
+			scores = saved
 
 
-func _save_best() -> void:
+func _record_score() -> void:
+	scores.append(int(score))
+	scores.sort()
+	scores.reverse()
+	scores = scores.slice(0, 5)
 	var cfg := ConfigFile.new()
 	cfg.set_value("skor", "terbaik", best)
+	cfg.set_value("skor", "daftar", scores)
 	cfg.save(SCORE_FILE)
 
 
 # ---------------------------------------------------------------- input & state
 func _input(event: InputEvent) -> void:
+	# jeda dengan tombol P saat bermain
+	if state == "play" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		paused = not paused
+		return
+
 	var pressed := false
 	if event is InputEventKey and event.pressed and not event.echo:
 		pressed = true
@@ -120,6 +136,8 @@ func _start() -> void:
 	on_ground = true
 	shake = 0.0
 	next_milestone = 100
+	level = 1
+	paused = false
 	state = "play"
 
 
@@ -132,12 +150,16 @@ func _jump() -> void:
 
 # ---------------------------------------------------------------- loop
 func _physics_process(delta: float) -> void:
-	if state != "play":
+	if state != "play" or paused:
 		shake = max(0.0, shake - delta * 30.0)
 		queue_redraw()
 		return
 
 	score += delta * (10.0 + speed / 40.0)
+	var new_level := 1 + int(score / 300.0)
+	if new_level != level:
+		level = new_level
+		sfx_score.play()
 	if score >= next_milestone:
 		next_milestone += 100
 		sfx_score.play()
@@ -165,11 +187,12 @@ func _physics_process(delta: float) -> void:
 		var obstacle_rect := Rect2(o.x, GROUND_Y - o.h, o.w, o.h)
 		if player_rect.intersects(obstacle_rect):
 			state = "over"
+			paused = false
 			shake = 8.0
 			sfx_over.play()
 			if score > best:
 				best = score
-				_save_best()
+			_record_score()
 		if o.x > -80.0:
 			keep.append(o)
 	obstacles = keep
@@ -192,9 +215,14 @@ func _draw() -> void:
 
 	draw_set_transform(offset)
 
+	# warna berubah tiap level
+	var hue := fmod(0.52 + (level - 1) * 0.07, 1.0)
+	var sky := Color.from_hsv(hue, 0.42, 0.96)
+	var ground := Color.from_hsv(fmod(hue + 0.28, 1.0), 0.45, 0.55)
+
 	# langit
-	draw_rect(Rect2(Vector2.ZERO, Vector2(640, 360)), Color("#8df3ff"))
-	draw_rect(Rect2(0, 220, 640, 80), Color("#bfe9d2"))
+	draw_rect(Rect2(Vector2.ZERO, Vector2(640, 360)), sky)
+	draw_rect(Rect2(0, 220, 640, 80), sky.darkened(0.08))
 	draw_circle(Vector2(560, 60), 34.0, Color("#ffe66d"))
 	draw_circle(Vector2(560, 60), 26.0, Color("#fff3a8"))
 
@@ -204,8 +232,8 @@ func _draw() -> void:
 		draw_circle(Vector2(c.x + 18 * c.scale, c.y + 4), 13.0 * c.scale, col)
 		draw_circle(Vector2(c.x - 18 * c.scale, c.y + 5), 11.0 * c.scale, col)
 
-	draw_rect(Rect2(0, GROUND_Y, 640, 360 - GROUND_Y), Color("#5b8c4e"))
-	draw_rect(Rect2(0, GROUND_Y, 640, 6), Color("#3f6b36"))
+	draw_rect(Rect2(0, GROUND_Y, 640, 360 - GROUND_Y), ground)
+	draw_rect(Rect2(0, GROUND_Y, 640, 6), ground.darkened(0.25))
 	for i in range(-1, 18):
 		var x := i * 40.0 - ground_offset
 		draw_line(Vector2(x, GROUND_Y + 24), Vector2(x + 14, GROUND_Y + 24), Color(0, 0, 0, 0.15), 3.0)
@@ -235,6 +263,12 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(20, 44), "SKOR %d" % int(score), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#131313"))
 	draw_string(font, Vector2(20, 74), "TERBAIK %d" % int(best), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.07, 0.07, 0.07, 0.6))
+	draw_string(font, Vector2(20, 96), "LEVEL %d" % level, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.07, 0.07, 0.07, 0.6))
+
+	if paused and state == "play":
+		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 0.45))
+		draw_string(font, Vector2(255, 180), "PAUSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#ffe66d"))
+		draw_string(font, Vector2(205, 220), "Tekan P untuk lanjut", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f4f1e8"))
 
 	if state == "menu":
 		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 0.35))
@@ -247,5 +281,10 @@ func _draw() -> void:
 		draw_string(font, Vector2(180, 160), "GAME OVER", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#ffe66d"))
 		draw_string(font, Vector2(130, 210), "Skor %d  ·  Terbaik %d" % [int(score), int(best)], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#f4f1e8"))
 		draw_string(font, Vector2(160, 260), "Ketuk / Spasi untuk ulang", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#c9f45f"))
+
+		# leaderboard top 5
+		draw_string(font, Vector2(468, 130), "TOP 5", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#ffe66d"))
+		for i in mini(5, scores.size()):
+			draw_string(font, Vector2(468, 158 + i * 24), "%d. %d" % [i + 1, int(scores[i])], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#c9f45f"))
 
 	draw_set_transform(Vector2.ZERO)

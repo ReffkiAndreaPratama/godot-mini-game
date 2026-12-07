@@ -54,3 +54,9 @@ Open this folder with Godot 4.7+ (Import -> `project.godot`) and press F5.
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+## Gameplay extras
+
+- **Levels** - every 300 points the sky/ground palette shifts and the level counter goes up.
+- **Top-5 leaderboard** - saved between runs in `user://lari_kucing.cfg`.
+- **Pause** - press `P` while playing.
